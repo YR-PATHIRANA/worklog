@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Engineering work log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff6f3,#271d19);--ink:light-dark(#1a1817,#f3ebe7);--mute:light-dark(#6b5f5a,#b3a49d);--line:light-dark(#efc9bf,#3d2f29);--teal:light-dark(#0d7680,#4fc1c9);--claret:light-dark(#990f3d,#ff7a9f);--gold:light-dark(#a86400,#f0b453)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-weight:800;line-height:1.05;margin:0}
+h2{font-size:22px;margin-bottom:14px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;cursor:pointer;font-weight:600}
+button.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--claret);outline-offset:2px}
+.muted{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,5vw,50px)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border-color:var(--line)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<section class="band" style="padding-bottom:0"><div class="wrap">
+<header>
+  <div><h1>Engineering work log</h1><p class="muted" id="sub" style="margin:8px 0 0">Write what you did; Claude files it.</p></div>
+  <div class="tabs" role="group" aria-label="Project filter" id="tabs">
+    <button id="gear" type="button" data-p="" style="border-style:dashed">Settings</button>
+    <button data-p="all" aria-pressed="true">Both projects</button>
+    <button data-p="Manriix" aria-pressed="false">Manriix</button>
+    <button data-p="ARVI Pin" aria-pressed="false">ARVI Pin</button>
+  </div>
+</header>
+</div></section>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border-radius:14px;padding:clamp(16px,2.4vw,26px)}
+textarea{width:100%;min-height:170px;padding:14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:16px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.row input[type=date]{min-height:44px;padding:0 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);font-size:16px}
+#preview{margin-top:16px}
+.pv{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.pv h3{margin:0 0 6px;font-size:16px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin-bottom:22px}
+.kpi b{display:block;font-size:clamp(34px,5vw,48px);font-weight:800;line-height:1}
+.kpi span{font-size:14px;color:var(--mute)}
+.kpi.bl b{color:var(--claret)}
+.chart .wk{display:grid;grid-template-columns:72px minmax(0,1fr) 28px;gap:10px;align-items:center;font-size:13px;margin:5px 0}
+.bar{display:flex;height:18px;border-radius:4px;overflow:hidden;background:var(--line)}
+.bar i{display:block;height:100%}
+.legend{display:flex;gap:16px;font-size:13px;margin-top:8px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+</style>
+<section class="band"><div class="wrap top">
+  <div class="panel">
+    <h2>Submit an update</h2>
+    <label for="notes" class="muted">Rough notes, keywords or a full paragraph. Mix both projects if you like; Claude splits them.</label>
+    <textarea id="notes" placeholder="e.g. finished 3D printed corner guards for Manriix upper body, sanded and primed. ARVI Pin: started enclosure rev, waiting on PCB dims from electronics"></textarea>
+    <div class="row">
+      <label for="day" class="muted">Work date</label><input type="date" id="day">
+      <button class="pri" id="parse">Structure with Claude</button>
+      <span class="muted" id="pstat" role="status"></span>
+    </div>
+    <div id="preview"></div>
+  </div>
+  <div class="panel">
+    <h2 id="kh">This week</h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="chart" id="chart"></div>
+    <div class="legend"><span><i style="background:var(--teal)"></i>Manriix</span><span><i style="background:var(--gold)"></i>ARVI Pin</span><span><i style="background:var(--mute)"></i>Other</span></div>
+  </div>
+</div></section>
+
+<style>
+.mid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:860px){.mid{grid-template-columns:minmax(0,1fr)}}
+.task{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:0}
+.task .t{flex:1}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--line);margin-right:6px}
+.tag.Manriix{background:var(--teal);color:#fff}.tag.ARVI{background:var(--gold);color:#fff}
+.st{min-height:36px;padding:0 10px;font-size:13px;border-width:1px}
+.s-blocked{color:var(--claret);font-weight:600}
+.s-progress{color:var(--gold);font-weight:600}
+.s-done{color:var(--teal);font-weight:600}
+pre{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:14px;font:15px/1.55 "Libre Franklin",sans-serif;margin:12px 0 0;min-height:60px}
+.empty{padding:22px;border:1.5px dashed var(--line);border-radius:10px;color:var(--mute);text-align:center}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap mid">
+  <div class="panel">
+    <h2>Open work</h2>
+    <div id="open"></div>
+  </div>
+  <div class="panel">
+    <h2>Draft a work update</h2>
+    <div class="row" style="margin-top:0">
+      <select id="span" aria-label="Update span" style="min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px">
+        <option value="day">Daily (work date above)</option>
+        <option value="week">Weekly (Mon to today)</option>
+      </select>
+      <button class="pri" id="gen">Draft with Claude</button>
+      <button id="copy">Copy</button>
+    </div>
+    <pre id="out" aria-live="polite"></pre>
+  </div>
+</div></section>
+
+<style>
+.logday{padding:14px 0;border-top:1px solid var(--line)}
+.logday h3{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
+.ent{margin:0 0 12px}
+.ent ul{margin:6px 0 0;padding-left:20px}
+.ent .acts{float:right;display:flex;gap:6px}
+.ent .acts button{min-height:32px;padding:0 10px;font-size:13px;border-width:1px}
+#search{min-height:44px;width:min(320px,100%);padding:0 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);font-size:16px}
+#undo{display:none}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <h2 style="margin:0">Log</h2>
+    <div class="row" style="margin:0"><input id="search" type="search" placeholder="Search tasks" aria-label="Search tasks"><button id="undo">Undo delete</button></div>
+  </div>
+  <div id="log"></div>
+</div></section>
+
+
+
+<style>
+dialog{max-width:520px;width:calc(100% - 32px);border:0;border-radius:14px;background:var(--card);color:var(--ink);padding:24px}
+dialog::backdrop{background:rgb(0 0 0 / .45)}
+dialog label{display:block;font-size:14px;margin:14px 0 4px;font-weight:600}
+dialog input{width:100%;min-height:44px;padding:0 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);font-size:16px}
+dialog p{margin:6px 0 0}
+</style>
+<dialog id="setdlg">
+  <form id="setform">
+    <h2>Connect your log</h2>
+    <p class="muted">Saved only in this browser. Enter them once on each device you use.</p>
+    <label for="ghOwner">GitHub username</label><input id="ghOwner" autocomplete="username" required>
+    <label for="ghRepo">Private data repo</label><input id="ghRepo" value="worklog-data" required>
+    <label for="ghToken">GitHub token (fine-grained, Contents read and write on that repo only)</label><input id="ghToken" type="password" autocomplete="off" required>
+    <label for="aiKey">Anthropic API key (optional, turns on Claude)</label><input id="aiKey" type="password" autocomplete="off">
+    <p class="muted" id="setmsg" role="status"></p>
+    <div class="row"><button class="pri" type="submit">Save and connect</button><button type="button" id="setclose">Close</button><button type="button" id="forget">Forget on this device</button></div>
+  </form>
+</dialog>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const dmy=s=>{const [y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+const monday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const PROJ=['Manriix','ARVI Pin','Other'];
+const COL={'Manriix':'var(--teal)','ARVI Pin':'var(--gold)','Other':'var(--mute)'};
+const SL={done:'Done',progress:'In progress',blocked:'Blocked'};
+const NEXT={progress:'done',blocked:'progress',done:'progress'};
+
+let entries=[],filter='all',db=null,sample=null,draft=null,lastDel=null;
+$('day').value=ymd(new Date());
+
+const vis=()=>entries.filter(e=>filter==='all'||e.project===filter);
+const tagC=p=>p==='ARVI Pin'?'ARVI':p;
+
+function render(){
+  const es=vis(), today=new Date(), mon=ymd(monday(today));
+  const wk=es.filter(e=>e.date>=mon);
+  const all=t=>wk.flatMap(e=>e.tasks||[]).filter(x=>x.s===t).length;
+  const openAll=es.flatMap(e=>(e.tasks||[]).map((x,i)=>({...x,e,i}))).filter(x=>x.s!=='done');
+  $('kpis').innerHTML=[
+    ['Tasks done this week',all('done'),''],
+    ['Updates this week',wk.length,''],
+    ['In progress',openAll.filter(x=>x.s==='progress').length,''],
+    ['Blocked',openAll.filter(x=>x.s==='blocked').length,'bl']
+  ].map(([l,v,c])=>`<div class="kpi ${c}"><b>${v}</b><span>${l}</span></div>`).join('');
+  // 8-week chart, tasks logged per week by project
+  const weeks=[];for(let k=7;k>=0;k--){const s=monday(today);s.setDate(s.getDate()-7*k);const e=new Date(s);e.setDate(e.getDate()+7);weeks.push([ymd(s),ymd(e)])}
+  const cnt=weeks.map(([s,e])=>{const c={};PROJ.forEach(p=>c[p]=0);es.filter(x=>x.date>=s&&x.date<e).forEach(x=>c[PROJ.includes(x.project)?x.project:'Other']+=(x.tasks||[]).length);return c});
+  const mx=Math.max(1,...cnt.map(c=>PROJ.reduce((a,p)=>a+c[p],0)));
+  $('chart').innerHTML='<div class="muted" style="margin-bottom:6px">Tasks logged, last 8 weeks</div>'+weeks.map(([s],i)=>{const tot=PROJ.reduce((a,p)=>a+cnt[i][p],0);return `<div class="wk"><span>${esc(dmy(s).slice(0,5))}</span><div class="bar">${PROJ.map(p=>cnt[i][p]?`<i style="width:${cnt[i][p]/mx*100}%;background:${COL[p]}" title="${esc(p)}: ${cnt[i][p]}"></i>`:'').join('')}</div><span>${tot||''}</span></div>`}).join('');
+  // open work
+  openAll.sort((a,b)=>(a.s==='blocked'?0:1)-(b.s==='blocked'?0:1)||b.e.date.localeCompare(a.e.date));
+  $('open').innerHTML=openAll.length?openAll.map(x=>`<div class="task"><div class="t"><span class="tag ${esc(tagC(x.e.project))}">${esc(x.e.project)}</span><span class="s-${esc(x.s)}">${esc(SL[x.s]||x.s)}</span><div>${esc(x.t)}</div><div class="muted">${esc(dmy(x.e.date))}${x.note?' · '+esc(x.note):''}</div></div><button class="st" data-id="${esc(x.e.id)}" data-i="${x.i}" data-to="done">Mark done</button></div>`).join(''):`<div class="empty">${db?'Nothing open. Anything you log as in progress or blocked shows here.':'Loading your log…'}</div>`;
+  // log
+  const q=$('search').value.trim().toLowerCase();
+  const shown=es.filter(e=>!q||JSON.stringify([e.summary,e.tasks,e.blockers]).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0));
+  const byDay={};shown.forEach(e=>(byDay[e.date]??=[]).push(e));
+  $('log').innerHTML=shown.length?Object.keys(byDay).map(d=>`<div class="logday"><h3>${esc(parseD(d).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</h3>${byDay[d].map(e=>`<div class="ent"><div class="acts"><button data-del="${esc(e.id)}">Delete</button></div><span class="tag ${esc(tagC(e.project))}">${esc(e.project)}</span>${esc(e.summary||'')}<ul>${(e.tasks||[]).map((x,i)=>`<li>${esc(x.t)} <button class="st s-${esc(x.s)}" data-id="${esc(e.id)}" data-i="${i}" data-to="${NEXT[x.s]||'done'}" title="Change status">${esc(SL[x.s]||x.s)}</button></li>`).join('')}${(e.blockers||[]).map(b=>`<li class="s-blocked">Blocker: ${esc(b)}</li>`).join('')}</ul></div>`).join('')}</div>`).join(''):`<div class="empty">${q?'No tasks match that search.':'No updates yet. Type your notes above and press “Structure with Claude”.'}</div>`;
+}
+
+// --- Claude structuring ---
+function renderDraft(){
+  if(!draft){$('preview').innerHTML='';return}
+  $('preview').innerHTML=draft.map((e,k)=>`<div class="pv"><h3><span class="tag ${esc(tagC(e.project))}">${esc(e.project)}</span>${esc(e.summary||'')}</h3><ul style="margin:0;padding-left:20px">${e.tasks.map(x=>`<li>${esc(x.t)} · <span class="s-${esc(x.s)}">${esc(SL[x.s])}</span></li>`).join('')}${(e.blockers||[]).map(b=>`<li class="s-blocked">Blocker: ${esc(b)}</li>`).join('')}</ul></div>`).join('')+`<div class="row"><button class="pri" id="save">Save to log</button><button id="discard">Discard</button></div>`;
+}
+function fallbackParse(text){
+  const lines=text.split(/\n|;/).map(s=>s.replace(/^[-*•\d.)\s]+/,'').trim()).filter(Boolean);
+  const pick=s=>/arvi/i.test(s)?'ARVI Pin':/manriix/i.test(s)?'Manriix':'Other';
+  const g={};lines.forEach(l=>{const p=pick(l);(g[p]??={project:p,summary:'',tasks:[],blockers:[]}).tasks.push({t:l,s:/block|wait/i.test(l)?'blocked':/start|working|ongoing|wip/i.test(l)?'progress':'done'})});
+  return Object.values(g);
+}
+async function structure(){
+  const text=$('notes').value.trim();if(!text){$('pstat').textContent='Add some notes first.';return}
+  $('parse').disabled=true;$('pstat').textContent='Claude is reading your notes…';
+  try{
+    if(!sample) throw {code:'none'};
+    const prompt=`You turn an engineer's rough work notes into structured log entries. The engineer is a mechatronics engineer on a robotics team working on two projects: "Manriix" (an autonomous mobile robot: body, frame, pallet, docking station, brackets, wiring) and "ARVI Pin" (a wearable device). Anything else is "Other".
+Rules: use only what the notes say; never invent details, completion or quantities. Fix obvious spelling. Group tasks by project, one entry per project mentioned. Each task is a short past-tense or present-progressive phrase. Status: "done" if finished, "progress" if ongoing or started, "blocked" if waiting on someone or something. Put what is blocking in "note" for blocked tasks and also list it in blockers.
+Return JSON only: {"entries":[{"project":"Manriix"|"ARVI Pin"|"Other","summary":"one short line","tasks":[{"t":"task","s":"done"|"progress"|"blocked","note":"optional"}],"blockers":["..."]}]}
+Notes:
+"""${text}"""`;
+    const r=await sample.json(prompt,{modelTier:'quick'});
+    const es=(r&&r.entries||[]).map(e=>({project:PROJ.includes(e.project)?e.project:'Other',summary:String(e.summary||''),tasks:(e.tasks||[]).filter(x=>x&&x.t).map(x=>({t:String(x.t),s:SL[x.s]?x.s:'done',...(x.note?{note:String(x.note)}:{})})),blockers:(e.blockers||[]).map(String)})).filter(e=>e.tasks.length);
+    if(!es.length) throw {code:'empty'};
+    draft=es;$('pstat').textContent='Check it, then save.';
+  }catch(err){
+    draft=fallbackParse(text);
+    $('pstat').textContent=err&&err.code==='rate_limited'?'Claude is busy; split by line instead. Check before saving.':err&&err.code==='none'||err&&err.code==='not_granted'?'Claude is off; split by line instead.':'Couldn’t structure that; split by line instead.';
+  }
+  $('parse').disabled=false;renderDraft();
+}
+async function save(){
+  if(!draft||!db){$('pstat').textContent='Connect your GitHub repo in Settings first.';return}
+  const date=$('day').value||ymd(new Date()),raw=$('notes').value.trim(),at=Date.now();
+  $('save').disabled=true;
+  try{
+    for(const [k,e] of draft.entries()){const id=date+'-'+at+'-'+k;await db.doc('entries/'+id).set({...e,date,raw,at})}
+    draft=null;$('notes').value='';$('pstat').textContent='Saved.';renderDraft();
+  }catch(e){$('pstat').textContent='Save failed: '+(e.message||e.code||'unknown');$('save').disabled=false}
+}
+
+// --- status + delete ---
+async function setStatus(id,i,to){
+  const e=entries.find(x=>x.id===id);if(!e||!db)return;
+  const tasks=e.tasks.map((x,j)=>j===i?{...x,s:to}:x);
+  try{await db.doc('entries/'+id).update({tasks})}catch(err){alertLine('Couldn’t update that task.')}
+}
+async function del(id){
+  const e=entries.find(x=>x.id===id);if(!e||!db)return;
+  const {id:_,...data}=e;lastDel={id,data};
+  try{await db.doc('entries/'+id).delete();$('undo').style.display='inline-block'}catch(err){alertLine('Couldn’t delete that entry.')}
+}
+async function undo(){if(!lastDel||!db)return;await db.doc('entries/'+lastDel.id).set(lastDel.data);lastDel=null;$('undo').style.display='none'}
+function alertLine(m){$('sub').textContent=m}
+
+// --- draft work update ---
+async function gen(){
+  const span=$('span').value,day=$('day').value||ymd(new Date());
+  const from=span==='day'?day:ymd(monday(new Date())),to=span==='day'?day:ymd(new Date());
+  const es=vis().filter(e=>e.date>=from&&e.date<=to).sort((a,b)=>a.date.localeCompare(b.date));
+  if(!es.length){$('out').textContent='Nothing logged for '+(span==='day'?dmy(day):'this week')+'.';return}
+  const head=`Work Update (${dmy(span==='day'?day:to)}):`;
+  const plain=head+'\n'+es.flatMap(e=>(e.tasks||[]).map(x=>`- ${e.project}: ${x.t}${x.s==='progress'?' (in progress)':x.s==='blocked'?' (blocked'+(x.note?': '+x.note:'')+')':''}`)).join('\n');
+  if(!sample){$('out').textContent=plain;return}
+  $('gen').disabled=true;$('out').textContent='Drafting…';
+  try{
+    const data=es.map(e=>({date:dmy(e.date),project:e.project,tasks:e.tasks,blockers:e.blockers}));
+    await sample(`Write a ${span==='day'?'daily':'weekly'} engineering work update in point form for a team meeting.
+Start with exactly this line: ${head}
+Then group bullets under each project name. Use "-" bullets, short and factual. Mark ongoing work as in progress and list blockers last. Use only the data below; do not add, assume or embellish anything, and do not add a summary or next-steps section. Plain text only, no markdown symbols other than "-".
+Data: ${JSON.stringify(data)}`,{modelTier:'quick',onText:({text})=>{$('out').textContent=text}});
+  }catch(err){$('out').textContent=plain}
+  $('gen').disabled=false;
+}
+async function copy(){try{await navigator.clipboard.writeText($('out').textContent);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Select and copy'}setTimeout(()=>$('copy').textContent='Copy',1600)}
+
+// --- events ---
+$('parse').addEventListener('click',structure);
+$('gen').addEventListener('click',gen);
+$('copy').addEventListener('click',copy);
+$('undo').addEventListener('click',undo);
+$('search').addEventListener('input',render);
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.p;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='save')save();else if(b.id==='discard'){draft=null;renderDraft();$('pstat').textContent=''}
+  else if(b.dataset.del)del(b.dataset.del);
+  else if(b.dataset.to&&b.dataset.id)setStatus(b.dataset.id,+b.dataset.i,b.dataset.to);
+});
+
+render();
+// --- GitHub backend: log is entries.json in a private repo; Claude called from the browser ---
+const CFG_KEY='worklog.cfg';
+let cfg={};try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'{}')}catch(e){}
+const MODEL='claude-haiku-5-5';
+let store={},sha=null,listener=null,queue=Promise.resolve();
+const b64e=str=>{const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(s)};
+const b64d=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const ghUrl=()=>`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/entries.json`;
+const ghHead=()=>({'Authorization':'Bearer '+cfg.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
+const emit=()=>listener&&listener({docs:Object.entries(store).map(([id,d])=>({id,data:()=>d}))});
+async function pull(){
+  const r=await fetch(ghUrl()+'?t='+Date.now(),{headers:ghHead(),cache:'no-store'});
+  if(r.status===404){store={};sha=null;return}
+  if(!r.ok)throw {code:'gh'+r.status,message:r.status===401?'GitHub token rejected':'GitHub error '+r.status};
+  const j=await r.json();sha=j.sha;store=JSON.parse(b64d(j.content)||'{}');
+}
+async function push(change,msg){
+  for(let attempt=0;attempt<3;attempt++){
+    const next=change(JSON.parse(JSON.stringify(store)));
+    const r=await fetch(ghUrl(),{method:'PUT',headers:{...ghHead(),'Content-Type':'application/json'},body:JSON.stringify({message:msg,content:b64e(JSON.stringify(next,null,1)),...(sha?{sha}:{})})});
+    if(r.ok){const j=await r.json();sha=j.content.sha;store=next;emit();return}
+    if(r.status===409||r.status===422){await pull();continue}
+    throw {code:'gh'+r.status,message:r.status===403||r.status===404?'Token can’t write to that repo':'GitHub error '+r.status};
+  }
+  throw {code:'conflict',message:'Couldn’t save after retries; reload the page.'};
+}
+const enqueue=fn=>(queue=queue.then(fn,fn));
+const ghDb={
+  doc:path=>{const id=path.split('/')[1];return{
+    set:d=>enqueue(()=>push(s=>(s[id]=d,s),'log: '+(d.project||'entry')+' '+(d.date||''))),
+    update:d=>enqueue(()=>push(s=>(s[id]={...s[id],...d},s),'log: update '+id)),
+    delete:()=>enqueue(()=>push(s=>(delete s[id],s),'log: delete '+id))}},
+  collection:()=>({onSnapshot:(cb,err)=>{listener=cb;pull().then(emit).catch(e=>err&&err(e))}})
+};
+async function askClaude(prompt,json){
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':cfg.ai,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','content-type':'application/json'},
+    body:JSON.stringify({model:MODEL,max_tokens:2000,system:json?'Reply with valid JSON only, no prose and no code fences.':'Reply in plain text.',messages:[{role:'user',content:prompt}]})});
+  if(!r.ok)throw {code:r.status===429||r.status===529?'rate_limited':'api'+r.status,message:'Anthropic API '+r.status};
+  const j=await r.json();return (j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+}
+const aiSample=Object.assign(async(prompt,opts={})=>{const text=await askClaude(prompt,false);opts.onText&&opts.onText({text,delta:text});return{text,truncated:false}},{
+  json:async prompt=>{const t=await askClaude(prompt,true);const m=t.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:t)}
+});
+function connect(){
+  sample=cfg.ai?aiSample:null;
+  $('parse').textContent=sample?'Structure with Claude':'Split notes into tasks';
+  if(!(cfg.owner&&cfg.repo&&cfg.token)){db=null;entries=[];alertLine('Press Settings to connect your GitHub data repo.');render();return}
+  db=ghDb;alertLine('Connecting to GitHub…');
+  db.collection('entries').onSnapshot(s=>{entries=s.docs.map(d=>({id:d.id,...d.data()}));alertLine(sample?'Saved to '+cfg.owner+'/'+cfg.repo+'.':'Saved to '+cfg.owner+'/'+cfg.repo+'. Claude is off (no API key).');render()},e=>{alertLine('Couldn’t load your log: '+(e.message||e.code));});
+}
+const dlg=$('setdlg');
+function openSettings(){$('ghOwner').value=cfg.owner||'';$('ghRepo').value=cfg.repo||'worklog-data';$('ghToken').value=cfg.token||'';$('aiKey').value=cfg.ai||'';$('setmsg').textContent='';dlg.showModal()}
+$('gear').addEventListener('click',e=>{e.stopPropagation();openSettings()});
+$('setclose').addEventListener('click',()=>dlg.close());
+$('forget').addEventListener('click',()=>{cfg={};try{localStorage.removeItem(CFG_KEY)}catch(e){}dlg.close();connect()});
+$('setform').addEventListener('submit',async e=>{
+  e.preventDefault();
+  cfg={owner:$('ghOwner').value.trim(),repo:$('ghRepo').value.trim(),token:$('ghToken').value.trim(),ai:$('aiKey').value.trim()};
+  $('setmsg').textContent='Checking…';
+  try{await pull();}catch(err){$('setmsg').textContent=err.message||'Couldn’t reach that repo.';return}
+  try{localStorage.setItem(CFG_KEY,JSON.stringify(cfg))}catch(err){}
+  dlg.close();connect();
+});
+connect();
+if(!(cfg.owner&&cfg.token))openSettings();
+// keep in step with other devices
+addEventListener('focus',()=>{if(db)enqueue(()=>pull().then(emit).catch(()=>{}))});
+}
+</script>
+</body>
+</html>
